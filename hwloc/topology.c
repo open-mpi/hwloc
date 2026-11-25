@@ -419,6 +419,10 @@ hwloc_debug_print_objects(int indent __hwloc_attribute_unused, hwloc_obj_t obj)
 int hwloc_obj_set_subtype(hwloc_topology_t topology __hwloc_attribute_unused, hwloc_obj_t obj, const char *subtype)
 {
   char *new = NULL;
+  if (topology->adopted_shmem_addr) {
+    errno = EPERM;
+    return -1;
+  }
   if (subtype) {
     new = strdup(subtype);
     if (!new)
@@ -1976,6 +1980,10 @@ hwloc__reconnect(struct hwloc_topology *topology, unsigned long flags)
 int
 hwloc_topology_reconnect(struct hwloc_topology *topology, unsigned long flags)
 {
+  if (topology->adopted_shmem_addr) {
+    errno = EPERM;
+    return -1;
+  }
   if (flags) {
     errno = EINVAL;
     return -1;
@@ -4588,6 +4596,15 @@ hwloc_topology_allow(struct hwloc_topology *topology,
 int
 hwloc_topology_refresh(struct hwloc_topology *topology)
 {
+  if (!topology->is_loaded) {
+    errno = EINVAL;
+    return -1;
+  }
+  if (topology->adopted_shmem_addr) {
+    errno = EPERM;
+    return -1;
+  }
+
   if (!(topology->flags & HWLOC_TOPOLOGY_FLAG_NO_CPUKINDS))
     hwloc_internal_cpukinds_rank(topology);
   if (!(topology->flags & HWLOC_TOPOLOGY_FLAG_NO_DISTANCES))
