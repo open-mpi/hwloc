@@ -609,7 +609,10 @@ hwloc__osdev_type_snprintf_normal(char * __hwloc_restrict string, size_t size,
   tmp += res;
   tmplen -= res;
 
-  while (ostype) {
+  /* a single pass over the names array prints every known type,
+   * don't loop again on unknown types that it cannot clear.
+   */
+  if (ostype) {
     unsigned i;
     for(i=0; i<_HWLOC_OSDEV_TYPE_NAMES_NR; i++) {
       if (ostype & names[i].type) {
