@@ -103,7 +103,6 @@ static __hwloc_inline int
 hwloc_levelzero_get_sysman_device_cpuset(hwloc_topology_t topology __hwloc_attribute_unused,
                                          zes_device_handle_t device, hwloc_cpuset_t set)
 {
-  hwloc_obj_t parent;
   zes_pci_properties_t pci;
   ze_result_t res;
 
