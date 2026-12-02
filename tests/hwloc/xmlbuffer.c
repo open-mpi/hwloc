@@ -284,6 +284,63 @@ static void userdata_length_test(void)
   hwloc_topology_destroy(topology);
 }
 
+/* empty userdata doesn't read any content, the importer must not try to
+ * restore content afterwards. the nolibxml importer used to write '<' where
+ * the content would have started, breaking the following closing tag, or
+ * overwriting the final '\0' and parsing past the end of the buffer when
+ * the topology ended right after the userdata opening tag.
+ */
+static int empty_userdata_imported = 0;
+
+static void empty_userdata_import_cb(hwloc_topology_t topology __hwloc_attribute_unused, hwloc_obj_t obj __hwloc_attribute_unused,
+                                     const char *name, const void *buffer __hwloc_attribute_unused, size_t length)
+{
+  assert(!strcmp(name, "Empty"));
+  assert(!length);
+  empty_userdata_imported++;
+}
+
+static void empty_userdata_test(void)
+{
+  static const char xml[] =
+    "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+    "<!DOCTYPE topology SYSTEM \"hwloc2.dtd\">\n"
+    "<topology version=\"3.0\">\n"
+    "  <object type=\"Machine\" os_index=\"0\" cpuset=\"0x1\" complete_cpuset=\"0x1\" allowed_cpuset=\"0x1\" nodeset=\"0x1\" complete_nodeset=\"0x1\" allowed_nodeset=\"0x1\" gp_index=\"1\">\n"
+    "    <userdata name=\"Empty\" length=\"0\">\n"
+    "    </userdata>\n"
+    "    <object type=\"NUMANode\" os_index=\"0\" cpuset=\"0x1\" complete_cpuset=\"0x1\" nodeset=\"0x1\" complete_nodeset=\"0x1\" gp_index=\"2\" local_memory=\"1048576\"/>\n"
+    "    <object type=\"PU\" os_index=\"0\" cpuset=\"0x1\" complete_cpuset=\"0x1\" nodeset=\"0x1\" complete_nodeset=\"0x1\" gp_index=\"3\"/>\n"
+    "  </object>\n"
+    "</topology>\n";
+  static const char truncated[] =
+    "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+    "<!DOCTYPE topology SYSTEM \"hwloc2.dtd\">\n"
+    "<topology version=\"3.0\">\n"
+    "  <object type=\"Machine\" os_index=\"0\" cpuset=\"0x1\" complete_cpuset=\"0x1\" allowed_cpuset=\"0x1\" nodeset=\"0x1\" complete_nodeset=\"0x1\" allowed_nodeset=\"0x1\" gp_index=\"1\">\n"
+    "    <userdata name=\"Empty\" length=\"0\">";
+  hwloc_topology_t topology;
+  int err;
+
+  hwloc_topology_init(&topology);
+  hwloc_topology_set_userdata_import_callback(topology, empty_userdata_import_cb);
+  err = hwloc_topology_set_xmlbuffer(topology, xml, sizeof(xml));
+  assert(!err);
+  err = hwloc_topology_load(topology);
+  assert(!err);
+  assert(empty_userdata_imported == 1);
+  hwloc_topology_destroy(topology);
+
+  hwloc_topology_init(&topology);
+  hwloc_topology_set_userdata_import_callback(topology, empty_userdata_import_cb);
+  err = hwloc_topology_set_xmlbuffer(topology, truncated, sizeof(truncated));
+  if (!err)
+    /* libxml already rejects the truncated buffer above */
+    err = hwloc_topology_load(topology);
+  assert(err < 0);
+  hwloc_topology_destroy(topology);
+}
+
 int main(int argc, char *argv[])
 {
   int err;
@@ -326,6 +383,8 @@ int main(int argc, char *argv[])
   huge_distances_test();
 
   userdata_length_test();
+
+  empty_userdata_test();
 
   return 0;
 }
