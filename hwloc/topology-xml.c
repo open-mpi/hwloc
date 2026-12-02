@@ -813,6 +813,9 @@ hwloc__xml_import_userdata(hwloc_topology_t topology __hwloc_attribute_unused, h
 	  return -1;
       }
       topology->userdata_import_cb(topology, obj, name, buffer, length);
+      if (!length)
+	/* no content was read, there's nothing for close_content() to restore */
+	return state->global->close_tag(state);
   }
 
   state->global->close_content(state);
