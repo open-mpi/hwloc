@@ -2068,7 +2068,7 @@ hwloc_internal_memtier_v2xml_import(struct hwloc_topology *topology,
 
   tmp = realloc(topology->memtiers, (nr+1)*sizeof(*tmp));
   if (!tmp) {
-    free(nodeset);
+    hwloc_bitmap_free(nodeset);
     return -1;
   }
 

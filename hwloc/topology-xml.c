@@ -2326,7 +2326,7 @@ done:
   data->v2_pagesizes = NULL;
 
   for(i=0; i<data->v2_memtiers_nr; i++) {
-    free(data->v2_memtiers[i].nodeset);
+    hwloc_bitmap_free(data->v2_memtiers[i].nodeset);
     free(data->v2_memtiers[i].subtype);
   }
   free(data->v2_memtiers);
