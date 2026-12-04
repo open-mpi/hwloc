@@ -970,7 +970,7 @@ hwloc_utils_get_best_node_in_array_by_memattr(hwloc_topology_t topology, hwloc_m
               hwloc_bitmap_set(best_nodeset, nodes[i]->os_index);
         }
       }
-      free(default_nodeset);
+      hwloc_bitmap_free(default_nodeset);
       /* if still empty, use all local nodes */
       if (hwloc_bitmap_iszero(best_nodeset))
         for(i=0; i<nbnodes; i++)
