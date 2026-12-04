@@ -58,6 +58,11 @@
 #   Intel: ignore
 #   Sun C++: skip
 #
+# Some flags make the compiler print these keywords for any program
+# (e.g. clang -v shows -fskip-odr-check-in-gmf in its cc1 command-line).
+# Hence the attribute is only considered ignored if the keywords appear
+# in more lines than when compiling a program without any attribute.
+#
 AC_DEFUN([_HWLOC_ATTRIBUTE_FAIL_SEARCH],[
     # Be safe for systems that have ancient Autoconf's (e.g., RHEL5)
     m4_ifdef([AC_PROG_GREP],
@@ -65,13 +70,17 @@ AC_DEFUN([_HWLOC_ATTRIBUTE_FAIL_SEARCH],[
              [GREP=grep])
 
     if test -s conftest.err ; then
-        for i in ignore skip ; do
-            $GREP -iq $i conftest.err
-            if test "$?" = "0" ; then
+        hwloc_attribute_fail_lines=`$GREP -i -c -e ignore -e skip conftest.err`
+        if test "$hwloc_attribute_fail_lines" != "0" ; then
+            # same flags, no attribute
+            hwloc_attribute_fail_baseline=0
+            AC_COMPILE_IFELSE([AC_LANG_PROGRAM([], [])],
+                [hwloc_attribute_fail_baseline=`$GREP -i -c -e ignore -e skip conftest.err`],
+                [hwloc_attribute_fail_baseline=`$GREP -i -c -e ignore -e skip conftest.err`])
+            if test "$hwloc_attribute_fail_lines" -gt "$hwloc_attribute_fail_baseline" ; then
                 hwloc_cv___attribute__[$1]=0
-                break;
             fi
-        done
+        fi
     fi
 ])
 
