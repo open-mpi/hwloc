@@ -416,9 +416,14 @@ ascii_text(struct lstopo_output *loutput, const struct lstopo_color *lcolor, int
   {
     size_t len = strlen(text) + 1;
     wchar_t *wbuf = malloc(len * sizeof(wchar_t)), *wtext;
-    swprintf(wbuf, len, L"%s", text);
-    for (wtext = wbuf ; *wtext; wtext++)
-      put(disp, x++, y, *wtext, lcolor, NULL);
+    /* swprintf() returns -1 when text holds a byte sequence that is invalid
+     * in the current locale (e.g. non-UTF-8 bytes in an object name imported
+     * from XML), and it does not always write a terminating null wide
+     * character in that case, so the loop below would run off the end of wbuf.
+     * Only walk the buffer when the conversion succeeded. */
+    if (swprintf(wbuf, len, L"%s", text) >= 0)
+      for (wtext = wbuf ; *wtext; wtext++)
+        put(disp, x++, y, *wtext, lcolor, NULL);
     free(wbuf);
   }
 #else
