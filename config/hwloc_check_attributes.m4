@@ -58,6 +58,12 @@
 #   Intel: ignore
 #   Sun C++: skip
 #
+# Some flags make the compiler print these keywords for any program
+# (e.g. clang -v shows -fskip-odr-check-in-gmf in its cc1 command-line).
+# Hence the attribute is only considered ignored if the keywords appear
+# in more lines than when compiling the same program with __attribute__
+# defined away, which is passed as the second argument.
+#
 AC_DEFUN([_HWLOC_ATTRIBUTE_FAIL_SEARCH],[
     # Be safe for systems that have ancient Autoconf's (e.g., RHEL5)
     m4_ifdef([AC_PROG_GREP],
@@ -65,13 +71,21 @@ AC_DEFUN([_HWLOC_ATTRIBUTE_FAIL_SEARCH],[
              [GREP=grep])
 
     if test -s conftest.err ; then
-        for i in ignore skip ; do
-            $GREP -iq $i conftest.err
-            if test "$?" = "0" ; then
+        hwloc_attribute_fail_lines=`$GREP -i -c -e ignore -e skip conftest.err`
+        if test "$hwloc_attribute_fail_lines" != "0" ; then
+            # same flags, same program without the attribute.
+            # The grep is done in both branches: conftest.err is removed
+            # once the compile check returns, and the baseline may fail
+            # only because stderr isn't empty when ac_c_werror_flag is set
+            # (e.g. with -v in the second check below).
+            hwloc_attribute_fail_baseline=0
+            AC_COMPILE_IFELSE([$2],
+                [hwloc_attribute_fail_baseline=`$GREP -i -c -e ignore -e skip conftest.err`],
+                [hwloc_attribute_fail_baseline=`$GREP -i -c -e ignore -e skip conftest.err`])
+            if test "$hwloc_attribute_fail_lines" -gt "$hwloc_attribute_fail_baseline" ; then
                 hwloc_cv___attribute__[$1]=0
-                break;
             fi
-        done
+        fi
     fi
 ])
 
@@ -106,7 +120,8 @@ AC_DEFUN([_HWLOC_CHECK_SPECIFIC_ATTRIBUTE], [
                         # and if found, reset the hwloc_cv__attribute__var=0
                         #
                         hwloc_cv___attribute__[$1]=1
-                        _HWLOC_ATTRIBUTE_FAIL_SEARCH([$1])
+                        _HWLOC_ATTRIBUTE_FAIL_SEARCH([$1], [AC_LANG_PROGRAM([#define __attribute__(x)
+$2], [])])
                        ],
                        [hwloc_cv___attribute__[$1]=0])
 
@@ -136,7 +151,11 @@ AC_DEFUN([_HWLOC_CHECK_SPECIFIC_ATTRIBUTE], [
                  # and if found, reset the hwloc_cv__attribute__var=0
                  #
                  hwloc_cv___attribute__[$1]=1
-                 _HWLOC_ATTRIBUTE_FAIL_SEARCH([$1])
+                 _HWLOC_ATTRIBUTE_FAIL_SEARCH([$1], [AC_LANG_PROGRAM([#define __attribute__(x)
+$3], [
+                   int i=4711;
+                   i=usage(&i);
+                  ])])
                 ])
 
             ac_c_werror_flag=$ac_c_werror_flag_safe
