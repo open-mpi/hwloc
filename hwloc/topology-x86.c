@@ -2097,7 +2097,7 @@ hwloc_x86_component_instantiate(struct hwloc_topology *topology,
   data->vendor = HWLOC_X86_VENDOR_UNKNOWN;
   data->apicid_set = hwloc_bitmap_alloc();
   if (!data->apicid_set)
-    goto out_with_backend;
+    goto out_with_data;
   data->apicid_unique = 1;
 
   src_cpuiddump_path = getenv("HWLOC_CPUID_PATH");
@@ -2142,6 +2142,8 @@ hwloc_x86_component_instantiate(struct hwloc_topology *topology,
 
  out_with_apicid_set:
   hwloc_bitmap_free(data->apicid_set);
+ out_with_data:
+  free(data);
  out_with_backend:
   free(backend);
  out:
