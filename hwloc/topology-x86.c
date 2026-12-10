@@ -221,6 +221,15 @@ cpuiddump_find_by_input(unsigned *eax, unsigned *ebx, unsigned *ecx, unsigned *e
 {
   unsigned i;
 
+  /* only eax and ecx are cpuid inputs, ebx and edx are outputs only
+   * (see hwloc_x86_cpuid()), hence callers don't initialize them before
+   * the first call of their cpuid loops. Clear them instead of looking
+   * at uninitialized stack contents below, otherwise the entry we return
+   * is random, and two identical loops may not even get the same entries.
+   */
+  *ebx = 0;
+  *edx = 0;
+
   for(i=0; i<cpuiddump->nr; i++) {
     struct cpuiddump_entry *entry = &cpuiddump->entries[i];
     if ((entry->inmask & 0x1) && *eax != entry->ineax)
