@@ -461,6 +461,7 @@ EOF])
                       LOGICAL_PROCESSOR_RELATIONSHIP,
                       RelationProcessorPackage,
                       RelationProcessorDie,
+                      RelationSharedComputeUnit,
                       GROUP_AFFINITY,
                       PROCESSOR_RELATIONSHIP,
                       NUMA_NODE_RELATIONSHIP,
