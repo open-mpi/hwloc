@@ -60,6 +60,7 @@ typedef enum _LOGICAL_PROCESSOR_RELATIONSHIP {
   RelationProcessorDie,
   RelationNumaNodeEx, /* only used to *request* extended numa info only, but included in RelationAll, never returned on output */
   RelationProcessorModule,
+  RelationSharedComputeUnit,
   RelationAll = 0xffff
 } LOGICAL_PROCESSOR_RELATIONSHIP;
 #else /* HAVE_LOGICAL_PROCESSOR_RELATIONSHIP */
@@ -72,6 +73,9 @@ typedef enum _LOGICAL_PROCESSOR_RELATIONSHIP {
 #    define RelationProcessorDie 5
 #    define RelationNumaNodeEx 6
 #    define RelationProcessorModule 7
+#  endif
+#  ifndef HAVE_RELATIONSHAREDCOMPUTEUNIT
+#    define RelationSharedComputeUnit 8
 #  endif
 #endif /* HAVE_LOGICAL_PROCESSOR_RELATIONSHIP */
 
@@ -138,6 +142,21 @@ typedef struct _GROUP_RELATIONSHIP {
 } GROUP_RELATIONSHIP, *PGROUP_RELATIONSHIP;
 #endif
 
+typedef enum HWLOC_PROCESSOR_SHARED_COMPUTE_UNIT_TYPE {
+  HWLOC_SharedComputeUnitArm64SMCU
+} HWLOC_PROCESSOR_SHARED_COMPUTE_UNIT_TYPE;
+
+typedef struct HWLOC_SHARED_COMPUTE_UNIT_RELATIONSHIP {
+  DWORD Type;
+  DWORD ComputeUnitCount;
+  BYTE  Reserved[14];
+  WORD GroupCount;
+  union {
+    GROUP_AFFINITY GroupMask;
+    GROUP_AFFINITY GroupMasks[ANYSIZE_ARRAY];
+  } DUMMYUNIONNAME;
+} HWLOC_SHARED_COMPUTE_UNIT_RELATIONSHIP;
+
 /* always use our own structure because we need our own HWLOC_PROCESSOR/CACHE/NUMA_NODE_RELATIONSHIP */
 typedef struct HWLOC_SYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX {
   LOGICAL_PROCESSOR_RELATIONSHIP Relationship;
@@ -148,6 +167,7 @@ typedef struct HWLOC_SYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX {
     HWLOC_NUMA_NODE_RELATIONSHIP NumaNode;
     HWLOC_CACHE_RELATIONSHIP Cache;
     GROUP_RELATIONSHIP Group;
+    HWLOC_SHARED_COMPUTE_UNIT_RELATIONSHIP SharedComputeUnit;
     /* Odd: no member to tell the cpu mask of the package... */
   } DUMMYUNIONNAME;
 } HWLOC_SYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX;
@@ -1158,6 +1178,18 @@ hwloc_look_windows(struct hwloc_backend *backend, struct hwloc_disc_status *dsta
             num = procInfo->Processor.GroupCount;
             GroupMask = procInfo->Processor.GroupMask;
             break;
+          case RelationSharedComputeUnit:
+            type = HWLOC_OBJ_GROUP;
+            if (procInfo->SharedComputeUnit.GroupCount) {
+              num = procInfo->SharedComputeUnit.GroupCount;
+              GroupMask = procInfo->SharedComputeUnit.GroupMasks;
+            } else {
+              num = 1;
+              GroupMask = &procInfo->SharedComputeUnit.GroupMask;
+            }
+            // procInfo->SharedComputeUnit.Type may only be HWLOC_SharedComputeUnitArm64SMCU for now
+            // whats procInfo->SharedComputeUnit.ComputeUnitCount ?
+            break;
 	  case RelationCache:
 	    type = (procInfo->Cache.Type == CacheInstruction ? HWLOC_OBJ_L1ICACHE : HWLOC_OBJ_L1CACHE) + procInfo->Cache.Level - 1;
             /* GroupCount added approximately with NumaNode.GroupCount above */
@@ -1290,6 +1322,11 @@ hwloc_look_windows(struct hwloc_backend *backend, struct hwloc_disc_status *dsta
             case RelationProcessorModule:
               obj->attr->group.kind = HWLOC_GROUP_KIND_INTEL_MODULE;
               obj->subtype = strdup("Module");
+              break;
+            case RelationSharedComputeUnit:
+              obj->attr->group.kind = HWLOC_GROUP_KIND_WINDOWS_SCU;
+              obj->subtype = strdup("Shared Compute Unit"); // reuse AMD Compute Unit ?
+              // more details
               break;
             default:
               /* not supposed to occur right now */

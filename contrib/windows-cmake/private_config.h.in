@@ -271,6 +271,9 @@
 /* Define to 1 if the system has the type `RelationProcessorDiee'. */
 /* #undef HAVE_RELATIONPROCESSORDIE */
 
+/* Define to 1 if the system has the type `RelationSharedComputeUnit'. */
+/* #undef HAVE_RELATIONSHAREDCOMPUTEUNIT */
+
 /* Define to 1 if you have the `setlocale' function. */
 #define HAVE_SETLOCALE 1
 
