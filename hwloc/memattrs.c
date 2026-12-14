@@ -1243,7 +1243,10 @@ static int compare_nodes_by_os_index(const void *_a, const void *_b)
 {
   /* MSVC warning C4090 "different 'const' qualifiers" has been wrong for a while */
   const hwloc_obj_t * a = (const hwloc_obj_t *) _a, * b = (const hwloc_obj_t *) _b;
-  return (*a)->os_index - (*b)->os_index;
+  /* don't return the difference, it wraps and is then truncated to int
+   * when the indexes are more than INT_MAX apart.
+   */
+  return (*a)->os_index < (*b)->os_index ? -1 : ((*a)->os_index > (*b)->os_index ? 1 : 0);
 }
 
 int
@@ -1401,7 +1404,7 @@ static int compare_node_infos_by_kinds_and_bw(const void *_a, const void *_b)
   const struct hwloc_memory_node_info_s *a = _a, *b = _b;
   /* sort by kinds of node first */
   if (a->kinds != b->kinds)
-    return a->kinds - b->kinds;
+    return a->kinds < b->kinds ? -1 : 1;
   /* then by bandwidth */
   if (a->local_bw > b->local_bw)
     return -1;
@@ -1422,7 +1425,7 @@ static int compare_tiers_by_bw_and_kinds(const void *_a, const void *_b)
   }
   /* then by tier type */
   if (a->kinds != b->kinds)
-    return a->kinds - b->kinds;
+    return a->kinds < b->kinds ? -1 : 1;
   return 0;
 }
 
