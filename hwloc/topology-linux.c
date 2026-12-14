@@ -3851,7 +3851,10 @@ static int
 hwloc_linux_cpukinds_compar(const void *_a, const void *_b)
 {
   const struct hwloc_linux_cpukind *a = _a, *b = _b;
-  return a->value - b->value;
+  /* don't return the difference, it wraps and is then truncated to int
+   * when the values are more than INT_MAX apart.
+   */
+  return a->value < b->value ? -1 : (a->value > b->value ? 1 : 0);
 }
 
 static void
