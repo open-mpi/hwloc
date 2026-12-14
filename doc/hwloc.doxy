@@ -1977,7 +1977,7 @@ See \ref heteromem for details, and HWLOC_MEMTIERS and HWLOC_MEMTIERS_GUESS
 in \ref envvar_heuristics for tuning these.
 </li>
 <li>Groups:
-subtype <tt>Cluster</tt>, <tt>Module</tt>, <tt>Tile</tt>, <tt>Compute Unit</tt>,
+subtype <tt>Cluster</tt>, <tt>Module</tt>, <tt>Tile</tt>, <tt>Compute Unit</tt>, <tt>Shared Compute Unit</tt>
 <tt>Book</tt> or <tt>Drawer</tt> for different architecture-specific groups of CPUs
 (see also \ref faq_groups).
 </li>
