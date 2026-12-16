@@ -182,6 +182,12 @@ hwloc_synthetic_process_indexes(struct hwloc_synthetic_backend_data_s *data,
 	  free(loops);
 	  goto out_with_array;
 	}
+	if (nbs > ULONG_MAX / nb) {
+	  if (show_errors)
+	    fprintf(stderr, "hwloc/synthetic: Interleaving loop total width too large at '%s'\n", tmp2);
+	  free(loops);
+	  goto out_with_array;
+	}
 	loops[cur_loop].step = step;
 	loops[cur_loop].nb = nb;
 	if (step < minstep)
@@ -266,11 +272,16 @@ hwloc_synthetic_process_indexes(struct hwloc_synthetic_backend_data_s *data,
 	}
 	step = total / data->level[mydepth].totalwidth; /* number of objects below us */
 	nb = data->level[mydepth].totalwidth / data->level[prevdepth].totalwidth; /* number of us within parent */
+	if (!step || !nb) {
+	  /* the loop type is deeper than the level we are indexing */
+	  if (show_errors)
+	    fprintf(stderr, "hwloc/synthetic: Invalid index interleaving loop type deeper than the indexed level in index '%s'\n", attr);
+	  free(loops);
+	  goto out_with_array;
+	}
 
 	loops[cur_loop].step = step;
 	loops[cur_loop].nb = nb;
-	assert(nb);
-	assert(step);
 	if (step < minstep)
 	  minstep = step;
 	nbs *= nb;
