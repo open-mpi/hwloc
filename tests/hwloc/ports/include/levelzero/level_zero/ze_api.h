@@ -7,6 +7,8 @@
 #ifndef HWLOC_PORT_L0_ZE_API_H
 #define HWLOC_PORT_L0_ZE_API_H
 
+#include <stdint.h>
+
 typedef int ze_result_t;
 #define ZE_RESULT_SUCCESS 0
 

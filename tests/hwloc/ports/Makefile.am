@@ -26,7 +26,17 @@ check_LTLIBRARIES = \
         libhwloc-port-rsmi-amd.la \
         libhwloc-port-rsmi-rocm.la \
         libhwloc-port-levelzero.la \
-        libhwloc-port-gl.la
+        libhwloc-port-gl.la \
+        libtest-windows_processor_groups.la \
+        libtest-opencl.la \
+        libtest-cuda.la \
+        libtest-cudart.la \
+        libtest-nvml.la \
+        libtest-rsmi-amd.la \
+        libtest-rsmi-rocm.la \
+        libtest-levelzero.la \
+        libtest-gl.la \
+        libtest-openfabrics-verbs.la
 check_LIBRARIES = \
 	liblstopo-port-windows.a \
         liblstopo-port-android.a
@@ -152,6 +162,10 @@ liblstopo_port_windows_a_CPPFLAGS = $(common_CPPFLAGS) \
         -I$(HWLOC_top_srcdir)/utils/hwloc \
         -DHWLOC_WIN_SYS
 
+nodist_libtest_windows_processor_groups_la_SOURCES = test-windows_processor_groups.c
+libtest_windows_processor_groups_la_CPPFLAGS = $(common_CPPFLAGS) \
+        -I$(HWLOC_top_srcdir)/tests/hwloc/ports/include/windows
+
 nodist_liblstopo_port_android_a_SOURCES = lstopo-android.c
 liblstopo_port_android_a_CPPFLAGS = $(common_CPPFLAGS) \
         -I$(HWLOC_top_srcdir)/utils/lstopo \
@@ -163,11 +177,23 @@ libhwloc_port_opencl_la_SOURCES = \
 libhwloc_port_opencl_la_CPPFLAGS = $(common_CPPFLAGS) \
         -I$(HWLOC_top_srcdir)/tests/hwloc/ports/include/opencl
 
+nodist_libtest_opencl_la_SOURCES = test-opencl.c
+libtest_opencl_la_CPPFLAGS = $(common_CPPFLAGS) \
+        -I$(HWLOC_top_srcdir)/tests/hwloc/ports/include/opencl
+
 nodist_libhwloc_port_cuda_la_SOURCES = topology-cuda.c
 libhwloc_port_cuda_la_SOURCES = \
         include/cuda/cuda.h \
         include/cuda/cuda_runtime_api.h
 libhwloc_port_cuda_la_CPPFLAGS = $(common_CPPFLAGS) \
+        -I$(HWLOC_top_srcdir)/tests/hwloc/ports/include/cuda
+
+nodist_libtest_cuda_la_SOURCES = test-cuda.c
+libtest_cuda_la_CPPFLAGS = $(common_CPPFLAGS) \
+        -I$(HWLOC_top_srcdir)/tests/hwloc/ports/include/cuda
+
+nodist_libtest_cudart_la_SOURCES = test-cudart.c
+libtest_cudart_la_CPPFLAGS = $(common_CPPFLAGS) \
         -I$(HWLOC_top_srcdir)/tests/hwloc/ports/include/cuda
 
 nodist_libhwloc_port_nvml_la_SOURCES = topology-nvml.c
@@ -176,6 +202,10 @@ libhwloc_port_nvml_la_SOURCES = \
 libhwloc_port_nvml_la_CPPFLAGS = $(common_CPPFLAGS) \
         -I$(HWLOC_top_srcdir)/tests/hwloc/ports/include/nvml \
         -DHAVE_DECL_NVMLDEVICEGETMAXPCIELINKGENERATION=1
+
+nodist_libtest_nvml_la_SOURCES = test-nvml.c
+libtest_nvml_la_CPPFLAGS = $(common_CPPFLAGS) \
+        -I$(HWLOC_top_srcdir)/tests/hwloc/ports/include/nvml
 
 nodist_libhwloc_port_rsmi_amd_la_SOURCES = topology-rsmi.c
 libhwloc_port_rsmi_amd_la_SOURCES = \
@@ -191,6 +221,16 @@ libhwloc_port_rsmi_rocm_la_CPPFLAGS = $(common_CPPFLAGS) \
         -I$(HWLOC_top_srcdir)/tests/hwloc/ports/include/rsmi \
         -DHWLOC_RSMI_USE_ROCM_SMI -UHWLOC_RSMI_USE_AMD_SMI
 
+nodist_libtest_rsmi_amd_la_SOURCES = test-rsmi.c
+libtest_rsmi_amd_la_CPPFLAGS = $(common_CPPFLAGS) \
+        -I$(HWLOC_top_srcdir)/tests/hwloc/ports/include/rsmi \
+        -DHWLOC_RSMI_USE_AMD_SMI -UHWLOC_RSMI_USE_ROCM_SMI
+
+nodist_libtest_rsmi_rocm_la_SOURCES = test-rsmi.c
+libtest_rsmi_rocm_la_CPPFLAGS = $(common_CPPFLAGS) \
+        -I$(HWLOC_top_srcdir)/tests/hwloc/ports/include/rsmi \
+        -DHWLOC_RSMI_USE_ROCM_SMI -UHWLOC_RSMI_USE_AMD_SMI
+
 nodist_libhwloc_port_levelzero_la_SOURCES = topology-levelzero.c
 libhwloc_port_levelzero_la_SOURCES = \
         include/levelzero/level_zero/ze_api.h \
@@ -199,6 +239,10 @@ libhwloc_port_levelzero_la_CPPFLAGS = $(common_CPPFLAGS) \
         -I$(HWLOC_top_srcdir)/tests/hwloc/ports/include/levelzero \
         -DHWLOC_HAVE_ZEDEVICEPCIGETPROPERTIESEXT=1
 
+nodist_libtest_levelzero_la_SOURCES = test-levelzero.c
+libtest_levelzero_la_CPPFLAGS = $(common_CPPFLAGS) \
+        -I$(HWLOC_top_srcdir)/tests/hwloc/ports/include/levelzero
+
 nodist_libhwloc_port_gl_la_SOURCES = topology-gl.c
 libhwloc_port_gl_la_SOURCES = \
         include/gl/X11/Xlib.h \
@@ -206,3 +250,13 @@ libhwloc_port_gl_la_SOURCES = \
         include/gl/NVCtrl/NVCtrlLib.h
 libhwloc_port_gl_la_CPPFLAGS = $(common_CPPFLAGS) \
         -I$(HWLOC_top_srcdir)/tests/hwloc/ports/include/gl
+
+nodist_libtest_gl_la_SOURCES = test-gl.c
+libtest_gl_la_CPPFLAGS = $(common_CPPFLAGS) \
+        -I$(HWLOC_top_srcdir)/tests/hwloc/ports/include/gl
+
+nodist_libtest_openfabrics_verbs_la_SOURCES = test-openfabrics-verbs.c
+libtest_openfabrics_verbs_la_SOURCES = \
+        include/openfabrics-verbs/infiniband/verbs.h
+libtest_openfabrics_verbs_la_CPPFLAGS = $(common_CPPFLAGS) \
+        -I$(HWLOC_top_srcdir)/tests/hwloc/ports/include/openfabrics-verbs

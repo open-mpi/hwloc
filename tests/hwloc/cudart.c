@@ -7,10 +7,12 @@
 
 #include <stdio.h>
 #include <assert.h>
-#include <cuda_runtime_api.h>
 
 #include "hwloc.h"
+#include "private/autogen/config.h"
 #include "hwloc/cudart.h"
+
+#include <cuda_runtime_api.h>
 
 /* check the CUDA Runtime API helpers */
 
