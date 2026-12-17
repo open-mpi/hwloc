@@ -6,10 +6,12 @@
 
 #include <stdio.h>
 #include <assert.h>
-#include <nvml.h>
 
 #include "hwloc.h"
+#include "private/autogen/config.h"
 #include "hwloc/nvml.h"
+
+#include <nvml.h>
 
 /* check the NVML helpers */
 

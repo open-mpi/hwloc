@@ -603,7 +603,17 @@ int foo(void) {
 	hwloc_config_prefix[tests/hwloc/ports/topology-levelzero.c]:hwloc_config_prefix[hwloc/topology-levelzero.c]
 	hwloc_config_prefix[tests/hwloc/ports/topology-gl.c]:hwloc_config_prefix[hwloc/topology-gl.c]
 	hwloc_config_prefix[tests/hwloc/ports/lstopo-windows.c]:hwloc_config_prefix[utils/lstopo/lstopo-windows.c]
-        hwloc_config_prefix[tests/hwloc/ports/lstopo-android.c]:hwloc_config_prefix[utils/lstopo/lstopo-android.c])
+        hwloc_config_prefix[tests/hwloc/ports/lstopo-android.c]:hwloc_config_prefix[utils/lstopo/lstopo-android.c]
+        hwloc_config_prefix[tests/hwloc/ports/test-windows_processor_groups.c]:hwloc_config_prefix[tests/hwloc/windows_processor_groups.c]
+        hwloc_config_prefix[tests/hwloc/ports/test-opencl.c]:hwloc_config_prefix[tests/hwloc/opencl.c]
+        hwloc_config_prefix[tests/hwloc/ports/test-cuda.c]:hwloc_config_prefix[tests/hwloc/cuda.c]
+        hwloc_config_prefix[tests/hwloc/ports/test-cudart.c]:hwloc_config_prefix[tests/hwloc/cudart.c]
+        hwloc_config_prefix[tests/hwloc/ports/test-nvml.c]:hwloc_config_prefix[tests/hwloc/nvml.c]
+        hwloc_config_prefix[tests/hwloc/ports/test-rsmi.c]:hwloc_config_prefix[tests/hwloc/rsmi.c]
+        hwloc_config_prefix[tests/hwloc/ports/test-levelzero.c]:hwloc_config_prefix[tests/hwloc/levelzero.c]
+        hwloc_config_prefix[tests/hwloc/ports/test-gl.c]:hwloc_config_prefix[tests/hwloc/gl.c]
+        hwloc_config_prefix[tests/hwloc/ports/test-openfabrics-verbs.c]:hwloc_config_prefix[tests/hwloc/openfabrics-verbs.c]
+    )
     ])
 ])dnl
 
