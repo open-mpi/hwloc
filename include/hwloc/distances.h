@@ -477,14 +477,14 @@ HWLOC_DECLSPEC int hwloc_distances_remove_by_depth(hwloc_topology_t topology, in
  *
  * Identical to hwloc_distances_remove() but only applies to one level of the topology.
  *
- * \return 0 on success, -1 on error.
+ * \return 0 on success, -1 on error, for instance if multiple levels of the given type exists.
  */
 static __hwloc_inline int
 hwloc_distances_remove_by_type(hwloc_topology_t topology, hwloc_obj_type_t type)
 {
   int depth = hwloc_get_type_depth(topology, type);
   if (depth == HWLOC_TYPE_DEPTH_UNKNOWN || depth == HWLOC_TYPE_DEPTH_MULTIPLE)
-    return 0;
+    return -1;
   return hwloc_distances_remove_by_depth(topology, depth);
 }
 
