@@ -1668,6 +1668,14 @@ hwloc__xml_import_memattr(hwloc_topology_t topology,
       ret = hwloc_memattr_register(topology, name, flags, &_id);
       if (!ret)
         id = _id;
+    } else if (_id == HWLOC_MEMATTR_ID_CAPACITY || _id == HWLOC_MEMATTR_ID_LOCALITY) {
+      /* virtual memattrs are computed on the fly from the topology,
+       * they may not receive imported values
+       * (hwloc__xml_export_memattrs() doesn't export them either).
+       */
+      if (state->global->show_errors)
+        fprintf(stderr, "%s: ignoring values of virtual memattr %s\n",
+                state->global->msgprefix, name);
     } else {
       /* check the flags of the existing attribute  */
       unsigned long mflags;
