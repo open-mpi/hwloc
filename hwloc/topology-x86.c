@@ -914,7 +914,7 @@ static void look_proc(hwloc_topology_t topology, struct hwloc_x86_backend_data_s
         unsigned nbapics_sharing = cache->nbthreads_sharing;
         if (nbapics_sharing & (nbapics_sharing-1))
           /* not a power of two, round-up */
-          nbapics_sharing = 1U<<(1+hwloc_ffsl(nbapics_sharing));
+          nbapics_sharing = 1U << hwloc_flsl(nbapics_sharing - 1);
 
 	cache->cacheid = infos->apicid / nbapics_sharing;
 
