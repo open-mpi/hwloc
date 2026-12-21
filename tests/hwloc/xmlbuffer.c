@@ -371,6 +371,50 @@ static void empty_userdata_test(void)
   hwloc_topology_destroy(topology);
 }
 
+/* Capacity and Locality are virtual memattrs, they are computed on the fly
+ * from the topology and never exported. a crafted XML naming one of them
+ * used to have its values imported into that attribute, which aborted on an
+ * assertion inside the internal setter (and was dropped without any error in
+ * a NDEBUG build). they must be ignored at import instead.
+ */
+static void virtual_memattr_test(void)
+{
+  static const char xml[] =
+    "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+    "<!DOCTYPE topology SYSTEM \"hwloc2.dtd\">\n"
+    "<topology version=\"3.0\">\n"
+    "  <object type=\"Machine\" os_index=\"0\" cpuset=\"0x1\" complete_cpuset=\"0x1\" allowed_cpuset=\"0x1\" nodeset=\"0x1\" complete_nodeset=\"0x1\" allowed_nodeset=\"0x1\" gp_index=\"1\">\n"
+    "    <object type=\"NUMANode\" os_index=\"0\" cpuset=\"0x1\" complete_cpuset=\"0x1\" nodeset=\"0x1\" complete_nodeset=\"0x1\" gp_index=\"2\" local_memory=\"1048576\"/>\n"
+    "    <object type=\"PU\" os_index=\"0\" cpuset=\"0x1\" complete_cpuset=\"0x1\" nodeset=\"0x1\" complete_nodeset=\"0x1\" gp_index=\"3\"/>\n"
+    "  </object>\n"
+    "  <memattr name=\"Capacity\" flags=\"1\">\n"
+    "    <memattr_value target_obj_type=\"NUMANode\" target_obj_gp_index=\"2\" value=\"42\"/>\n"
+    "  </memattr>\n"
+    "  <memattr name=\"Locality\" flags=\"2\">\n"
+    "    <memattr_value target_obj_type=\"NUMANode\" target_obj_gp_index=\"2\" value=\"42\"/>\n"
+    "  </memattr>\n"
+    "</topology>\n";
+  hwloc_topology_t topology;
+  hwloc_uint64_t value;
+  hwloc_obj_t node;
+  int err;
+
+  hwloc_topology_init(&topology);
+  err = hwloc_topology_set_xmlbuffer(topology, xml, sizeof(xml));
+  assert(!err);
+  err = hwloc_topology_load(topology);
+  assert(!err);
+
+  /* the crafted value was ignored, Capacity still reports the node memory */
+  node = hwloc_get_obj_by_type(topology, HWLOC_OBJ_NUMANODE, 0);
+  assert(node);
+  err = hwloc_memattr_get_value(topology, HWLOC_MEMATTR_ID_CAPACITY, node, NULL, 0, &value);
+  assert(!err);
+  assert(value == node->attr->numanode.local_memory);
+
+  hwloc_topology_destroy(topology);
+}
+
 int main(int argc, char *argv[])
 {
   int err;
@@ -417,6 +461,8 @@ int main(int argc, char *argv[])
   userdata_length_test();
 
   empty_userdata_test();
+
+  virtual_memattr_test();
 
   return 0;
 }
