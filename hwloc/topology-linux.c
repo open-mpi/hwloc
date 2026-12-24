@@ -2247,7 +2247,7 @@ hwloc_linux_get_area_memlocation(hwloc_topology_t topology __hwloc_attribute_unu
   int *status;
   int pagesize = hwloc_getpagesize();
   int ret;
-  unsigned i;
+  unsigned long i;
 
   offset = ((unsigned long) addr) & (pagesize-1);
   addr = ((char*) addr) - offset;
