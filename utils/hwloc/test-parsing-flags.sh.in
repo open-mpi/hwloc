@@ -14,8 +14,8 @@ misch="$HWLOC_top_srcdir/utils/hwloc/misc.h"
 flags_def=`grep -h _FLAG_ ${include}/hwloc.h ${include}/hwloc/*.h | grep '<<' | grep -v HWLOC_DISTRIB_FLAG \
   | grep -v HWLOC_DISC_STATUS_FLAG | grep -v HWLOC_TOPOLOGY_COMPONENTS_FLAG | cut -d= -f1`
 
-IFS=' ' flags=${flags_def}
-for flag in $flags
+# rely on the default IFS so that both spaces and newlines separate flags
+for flag in $flags_def
 do
   if ! grep -q "HWLOC_UTILS_PARSING_FLAG($flag)" "$misch"; then
     echo "Could not find any implementation for $flag."
