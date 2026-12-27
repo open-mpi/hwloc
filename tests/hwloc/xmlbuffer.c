@@ -415,6 +415,67 @@ static void virtual_memattr_test(void)
   hwloc_topology_destroy(topology);
 }
 
+/* a PU cpuset and a NUMA node nodeset are checked at import, but their
+ * complete sets were not, and no object was checked for holding its main
+ * sets inside its complete sets. a crafted topology could hence give a NUMA
+ * node several bits in complete_nodeset, a PU a sibling bit in
+ * complete_cpuset, or an object a complete_cpuset that doesn't contain its
+ * cpuset. the loaded topology then broke invariants that the rest of hwloc
+ * relies on, which hwloc_topology_check() reported with an assertion failure
+ * (and a NDEBUG build silently kept using). the load must fail instead.
+ */
+static int load_xmlbuffer(const char *xml, int len)
+{
+  hwloc_topology_t topology;
+  int err;
+
+  hwloc_topology_init(&topology);
+  err = hwloc_topology_set_xmlbuffer(topology, xml, len);
+  assert(!err);
+  err = hwloc_topology_load(topology);
+  hwloc_topology_destroy(topology);
+  return err;
+}
+
+static void invalid_complete_sets_test(void)
+{
+  /* the 3 %s are the NUMA node complete_nodeset, the Core complete_cpuset
+   * and the first PU complete_cpuset.
+   */
+  static const char format[] =
+    "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+    "<!DOCTYPE topology SYSTEM \"hwloc2.dtd\">\n"
+    "<topology version=\"3.0\">\n"
+    "  <object type=\"Machine\" os_index=\"0\" cpuset=\"0x3\" complete_cpuset=\"0x3\" allowed_cpuset=\"0x3\" nodeset=\"0x3\" complete_nodeset=\"0x3\" allowed_nodeset=\"0x3\" gp_index=\"1\">\n"
+    "    <object type=\"NUMANode\" os_index=\"0\" cpuset=\"0x3\" complete_cpuset=\"0x3\" nodeset=\"0x1\" complete_nodeset=\"%s\" gp_index=\"2\" local_memory=\"1048576\"/>\n"
+    "    <object type=\"NUMANode\" os_index=\"1\" cpuset=\"0x3\" complete_cpuset=\"0x3\" nodeset=\"0x2\" complete_nodeset=\"0x2\" gp_index=\"3\" local_memory=\"1048576\"/>\n"
+    "    <object type=\"Core\" os_index=\"0\" cpuset=\"0x3\" complete_cpuset=\"%s\" nodeset=\"0x3\" complete_nodeset=\"0x3\" gp_index=\"4\">\n"
+    "      <object type=\"PU\" os_index=\"0\" cpuset=\"0x1\" complete_cpuset=\"%s\" nodeset=\"0x3\" complete_nodeset=\"0x3\" gp_index=\"5\"/>\n"
+    "      <object type=\"PU\" os_index=\"1\" cpuset=\"0x2\" complete_cpuset=\"0x2\" nodeset=\"0x3\" complete_nodeset=\"0x3\" gp_index=\"6\"/>\n"
+    "    </object>\n"
+    "  </object>\n"
+    "</topology>\n";
+  char xml[2048];
+  int len;
+
+  /* consistent complete sets, this one must load */
+  len = snprintf(xml, sizeof(xml), format, "0x1", "0x3", "0x1");
+  assert(len > 0 && (unsigned) len < sizeof(xml));
+  assert(!load_xmlbuffer(xml, len+1));
+
+  /* NUMA node complete_nodeset with more than its own bit */
+  snprintf(xml, sizeof(xml), format, "0x3", "0x3", "0x1");
+  assert(load_xmlbuffer(xml, len+1) < 0);
+
+  /* PU complete_cpuset with its sibling bit */
+  snprintf(xml, sizeof(xml), format, "0x1", "0x3", "0x3");
+  assert(load_xmlbuffer(xml, len+1) < 0);
+
+  /* Core complete_cpuset not containing its cpuset */
+  snprintf(xml, sizeof(xml), format, "0x1", "0x1", "0x1");
+  assert(load_xmlbuffer(xml, len+1) < 0);
+}
+
 int main(int argc, char *argv[])
 {
   int err;
@@ -463,6 +524,8 @@ int main(int argc, char *argv[])
   empty_userdata_test();
 
   virtual_memattr_test();
+
+  invalid_complete_sets_test();
 
   return 0;
 }
