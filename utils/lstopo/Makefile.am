@@ -21,7 +21,11 @@ bin_PROGRAMS = \
 
 EXTRA_DIST = \
         lstopo-android.c \
-        test-lstopo.output
+        test-lstopo.output \
+        $(top_srcdir)/contrib/icons/hicolor/48x48/apps/hwloc.png \
+        $(top_srcdir)/contrib/icons/hicolor/128x128/apps/hwloc.png \
+        $(top_srcdir)/contrib/icons/hicolor/256x256/apps/hwloc.png \
+        $(top_srcdir)/contrib/icons/hicolor/scalable/apps/hwloc.svg
 
 lstopo_no_graphics_SOURCES = \
         lstopo.h \
@@ -87,6 +91,16 @@ if LSTOPO_HAVE_X11
 # so that no terminal is required
 APPLICATIONSdir = @datarootdir@/applications
 dist_APPLICATIONS_DATA = lstopo.desktop
+
+# Icons for the desktop file
+icon48dir = $(datadir)/icons/hicolor/48x48/apps
+icon48_DATA = $(top_srcdir)/contrib/icons/hicolor/48x48/apps/hwloc.png
+icon128dir = $(datadir)/icons/hicolor/128x128/apps
+icon128_DATA = $(top_srcdir)/contrib/icons/hicolor/128x128/apps/hwloc.png
+icon256dir = $(datadir)/icons/hicolor/256x256/apps
+icon256_DATA = $(top_srcdir)/contrib/icons/hicolor/256x256/apps/hwloc.png
+iconscalabledir = $(datadir)/icons/hicolor/scalable/apps
+iconscalable_DATA = $(top_srcdir)/contrib/icons/hicolor/scalable/apps/hwloc.svg
 endif
 
 SEDMAN = $(SED) -e 's/%PACKAGE_NAME%/@PACKAGE_NAME@/g' \
