@@ -232,52 +232,20 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
                 if(topology.equals("phone") && !menuItems.isInputPhoneSelected())
                     menuItems.setPhoneInput();
 
-                lstopo.clearDebugFile();
-                layout.removeAllViews();
-
-                if(topology.equals("phone"))
-                    start(lstopo, 1, "", options);
-                else
-                    startWithInput(lstopo, 1, "", topology, options);
                 setMode("draw");
+                renderCurrentMode();
         } else if (id == R.id.activity_main_drawer_text) {
                 if(topology.equals("phone") && !menuItems.isInputPhoneSelected())
                     menuItems.setPhoneInput();
 
-                try {
-                    lstopo.clearDebugFile();
-                    layout.removeAllViews();
-                    //JNI can't overwrite file
-                    txtFile.delete();
-                    if(topology.equals("phone"))
-                        start(lstopo, 2, txtFile.getAbsolutePath(), options);
-                    else
-                        startWithInput(lstopo, 2, txtFile.getAbsolutePath(), topology, options);
-                    setMode("txt");
-                    String lstopoText = readFile(txtFile);
-                    lstopo.text(lstopoText, 0, 0, 0, 0, 0, -1);
-                } catch (IOException e) {
-                    e.printStackTrace();
-                }
+                setMode("txt");
+                renderCurrentMode();
         } else if (id == R.id.activity_main_drawer_xml) {
                 if(topology.equals("phone") && !menuItems.isInputPhoneSelected())
                     menuItems.setPhoneInput();
 
-                try {
-                    lstopo.clearDebugFile();
-                    layout.removeAllViews();
-                    //JNI can't overwrite file
-                    xmlFile.delete();
-                    if(topology.equals("phone"))
-                        start(lstopo, 3, xmlFile.getAbsolutePath(), options);
-                    else
-                        startWithInput(lstopo, 3, xmlFile.getAbsolutePath(), topology, options);
-                    setMode("xml");
-                    String lstopoText = readFile(xmlFile);
-                    lstopo.text(lstopoText, 0, 0, 0, 0, 0, -1);
-                } catch (IOException e) {
-                    e.printStackTrace();
-                }
+                setMode("xml");
+                renderCurrentMode();
         } else if (id == R.id.activity_main_drawer_MyPhone) {
                 topology = "phone";
                 layout.removeAllViews();
@@ -391,12 +359,45 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
             requestTag = Uri.encode(resultData.getData().toString());
             downloadTopology();
         } else if (requestCode == 4 && resultCode == Activity.RESULT_OK) {
-            layout.removeAllViews();
             options = resultData.getStringArrayListExtra("options");
-            if(topology.equals("phone"))
-                start(lstopo, 1, "", options);
-            else
-                startWithInput(lstopo, 1, "", topology, options);
+            renderCurrentMode();
+        }
+    }
+
+    /**
+     * Render the current topology using the active display mode (draw, txt, or xml).
+     */
+    private void renderCurrentMode() {
+        lstopo.clearDebugFile();
+        layout.removeAllViews();
+        if ("txt".equals(mode) || "xml".equals(mode)) {
+            File outputFile = "xml".equals(mode) ? xmlFile : txtFile;
+            int modeCode = "xml".equals(mode) ? 3 : 2;
+            try {
+                // JNI can't overwrite file
+                if (outputFile.exists() && !outputFile.delete()) {
+                    Toast.makeText(MainActivity.this, "Unable to clear previous output file.", Toast.LENGTH_LONG).show();
+                    return;
+                }
+                int rc = topology.equals("phone")
+                        ? start(lstopo, modeCode, outputFile.getAbsolutePath(), options)
+                        : startWithInput(lstopo, modeCode, outputFile.getAbsolutePath(), topology, options);
+                if (rc == 0 && outputFile.exists()) {
+                    String lstopoText = readFile(outputFile);
+                    lstopo.text(lstopoText, 0, 0, 0, 0, 0, -1);
+                } else {
+                    Toast.makeText(MainActivity.this, "Unable to render topology.", Toast.LENGTH_LONG).show();
+                }
+            } catch (IOException e) {
+                e.printStackTrace();
+            }
+        } else {
+            int rc = topology.equals("phone")
+                    ? start(lstopo, 1, "", options)
+                    : startWithInput(lstopo, 1, "", topology, options);
+            if (rc != 0) {
+                Toast.makeText(MainActivity.this, "Unable to render topology.", Toast.LENGTH_LONG).show();
+            }
         }
     }
 
