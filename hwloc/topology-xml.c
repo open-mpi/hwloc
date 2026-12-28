@@ -943,12 +943,28 @@ hwloc__xml_import_object(hwloc_topology_t topology,
     goto error_with_object;
   }
 
+  /* check that complete sets contain the main sets */
+  if (obj->cpuset
+      && (!hwloc_bitmap_isincluded(obj->cpuset, obj->complete_cpuset)
+	  || !hwloc_bitmap_isincluded(obj->nodeset, obj->complete_nodeset))) {
+    if (state->global->show_errors)
+      fprintf(stderr, "%s: invalid object %s P#%u with complete_cpuset or complete_nodeset not containing cpuset or nodeset\n",
+	      state->global->msgprefix, hwloc_obj_type_string(obj->type), obj->os_index);
+    goto error_with_object;
+  }
+
   /* check PUs */
   if (obj->type == HWLOC_OBJ_PU) {
     /* obj->cpuset!=NULL was checked above */
     if (hwloc_bitmap_weight(obj->cpuset) != 1 || !hwloc_bitmap_isset(obj->cpuset, obj->os_index)) {
       if (state->global->show_errors)
 	fprintf(stderr, "%s: PU object P#%u with invalid cpuset\n",
+		state->global->msgprefix, obj->os_index);
+      goto error_with_object;
+    }
+    if (hwloc_bitmap_weight(obj->complete_cpuset) != 1 || !hwloc_bitmap_isset(obj->complete_cpuset, obj->os_index)) {
+      if (state->global->show_errors)
+	fprintf(stderr, "%s: PU object P#%u with invalid complete_cpuset\n",
 		state->global->msgprefix, obj->os_index);
       goto error_with_object;
     }
@@ -960,6 +976,12 @@ hwloc__xml_import_object(hwloc_topology_t topology,
     if (hwloc_bitmap_weight(obj->nodeset) != 1 || !hwloc_bitmap_isset(obj->nodeset, obj->os_index)) {
       if (state->global->show_errors)
 	fprintf(stderr, "%s: NUMA node object P#%u with invalid nodeset\n",
+		state->global->msgprefix, obj->os_index);
+      goto error_with_object;
+    }
+    if (hwloc_bitmap_weight(obj->complete_nodeset) != 1 || !hwloc_bitmap_isset(obj->complete_nodeset, obj->os_index)) {
+      if (state->global->show_errors)
+	fprintf(stderr, "%s: NUMA node object P#%u with invalid complete_nodeset\n",
 		state->global->msgprefix, obj->os_index);
       goto error_with_object;
     }
