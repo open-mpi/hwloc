@@ -1,0 +1,5 @@
+CPU kind #0 efficiency -1 cpuset 0x00007c1f
+  CPUPart = 0xd87
+CPU kind #1 efficiency -1 cpuset 0x000f83e0
+  LinuxCapacity = 997
+  CPUPart = 0xd85

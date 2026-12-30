@@ -59,6 +59,8 @@ sysfs_tests = \
 	nvidiagpunumanodes.test \
 	nvidiagpunumanodes-kept.test \
 	nvidia-dgx-gb10.test \
+	nvidia-dgx-gb10-partial-capacity.test \
+	nvidia-dgx-gb10-missing-capacity.test \
 	nvidia-dgx-gb10-nomidr.test \
 	offline-cpu0-node0.test
 
@@ -149,6 +151,7 @@ sysfs_console_outputs = \
 	memorysidecaches.console \
 	nvidiagpunumanodes.console \
 	nvidiagpunumanodes-kept.console \
+	nvidia-dgx-gb10-missing-capacity.console \
 	offline-cpu0-node0.console
 
 # Add your expected console outputs here.
@@ -173,6 +176,7 @@ endif HWLOC_HAVE_BUNZIPP
 endif HWLOC_HAVE_OPENAT
 
 EXTRA_DIST = $(sysfs_tests) $(sysfs_tarballs) $(sysfs_console_outputs) $(sysfs_xml_outputs)
+EXTRA_DIST += nvidia-dgx-gb10-partial-capacity.exclude nvidia-dgx-gb10-missing-capacity.exclude
 
 # .test is in TEXT_EXTENSIONS by default, hence it uses its own test configuration
 # variables prefixed with TEST_

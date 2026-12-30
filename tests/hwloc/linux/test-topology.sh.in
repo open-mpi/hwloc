@@ -46,7 +46,7 @@ then
 fi
 
 testname="$1"
-dirname=`dirname $1`
+dirname=$(cd "$(dirname "$1")" && pwd)
 basename=`basename $1 .test`
 
 if test \! -f "$testname"; then
