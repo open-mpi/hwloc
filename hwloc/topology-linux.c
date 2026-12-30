@@ -4180,21 +4180,22 @@ look_sysfscpukinds_by_midr_regs(struct hwloc_topology *topology,
     struct hwloc_infos_s infos;
     struct hwloc_info_s infoarray[6]; /* LinuxCapacity + up to 5 MIDR fields */
     char implementer[10], variant[10], part[10], revision[10], capacitys[25];
-    unsigned long capacity;
-    unsigned k;
+    unsigned long capacity = 0;
+    unsigned k = 0;
 
-     /* get minimal the capacity */
-    capacity = ULONG_MAX;
+    /* A missing cpu_capacity file must not lower the entire kind's capacity. */
     for(i=0; i<nr_pus; i++) {
-      if (hwloc_bitmap_isset(midr_kinds.sets[j].cpuset, by_pu[i].pu))
-        if (by_pu[i].capacity < capacity)
-          capacity = by_pu[i].capacity;
+      if (by_pu[i].capacity && (!capacity || by_pu[i].capacity < capacity)
+          && hwloc_bitmap_isset(midr_kinds.sets[j].cpuset, by_pu[i].pu))
+        capacity = by_pu[i].capacity;
     }
     /* prepare infos */
-    infoarray[0].name = (char *) "LinuxCapacity";
-    snprintf(capacitys, sizeof(capacitys), "%lu", capacity);
-    infoarray[0].value = capacitys;
-    k = 1;
+    if (capacity) {
+      infoarray[k].name = (char *) "LinuxCapacity";
+      snprintf(capacitys, sizeof(capacitys), "%lu", capacity);
+      infoarray[k].value = capacitys;
+      k++;
+    }
     value = midr_kinds.sets[j].value;
     if (!(common & MIDR_COMMON_IMPL)) {
       hwloc_snprintf(implementer, sizeof(implementer), "0x%02x", MIDR_IMPL(value));
@@ -4227,7 +4228,9 @@ look_sysfscpukinds_by_midr_regs(struct hwloc_topology *topology,
     }
     hwloc__init_infos_static(&infos, k, infoarray);
 
-    hwloc_internal_cpukinds_register(topology, midr_kinds.sets[j].cpuset, capacity, &infos, 0);
+    hwloc_internal_cpukinds_register(topology, midr_kinds.sets[j].cpuset,
+                                     capacity ? (int) capacity : HWLOC_CPUKIND_EFFICIENCY_UNKNOWN,
+                                     &infos, 0);
     /* the cpuset is given to the callee */
     midr_kinds.sets[j].cpuset = NULL;
   }

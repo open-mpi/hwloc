@@ -1,0 +1,5 @@
+# All capacities are missing for one MIDR and only one for the other.
+source:  nvidia-dgx-gb10.tar.bz2
+target:  nvidia-dgx-gb10-missing-capacity.console
+exclude: nvidia-dgx-gb10-missing-capacity.exclude
+options: --cpukinds -

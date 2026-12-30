@@ -1,0 +1,4 @@
+# Losing one capacity reading must not reverse the CPU kind ranking.
+source:  nvidia-dgx-gb10.tar.bz2
+target:  nvidia-dgx-gb10.xml
+exclude: nvidia-dgx-gb10-partial-capacity.exclude
