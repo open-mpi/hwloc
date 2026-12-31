@@ -14,6 +14,8 @@
 #include "private/misc.h" /* for HWLOC_OBJ_TYPE_NONE and for hwloc_strncasecmp() */
 #include "misc.h"
 
+#include <errno.h>
+#include <limits.h>
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
@@ -377,7 +379,14 @@ hwloc_calc_parse_range(const char *_string,
     }
   }
 
+  /* where long is 32 bits wide, strtol() only reports large values with ERANGE */
+  errno = 0;
   first = strtol(string, &end, 10);
+  if (errno == ERANGE || first > INT_MAX) {
+    if (verbose >= 0)
+      fprintf(stderr, "invalid index `%s', too large\n", string);
+    return -1;
+  }
   amount = 1;
   wrap = 0;
 
@@ -390,9 +399,15 @@ hwloc_calc_parse_range(const char *_string,
     } else if (end2 == end+1) {
       /* X- */
       amount = -1;
+    } else if (last > first && (errno == ERANGE || last - first >= INT_MAX)) {
+      /* the width must fit in amount (where -1 means "until the end"); written as a
+       * difference because first + INT_MAX overflows when long is 32 bits wide */
+      if (verbose >= 0)
+	fprintf(stderr, "invalid range `%s', too large\n", string);
+      return -1;
     } else {
-      /* X-Y */
-      amount = last-first+1;
+      /* X-Y, empty if Y < X (this used to give -1 or a negative amount for Y = X-2 or lower) */
+      amount = last < first ? 0 : last-first+1;
     }
 
   } else if (*end == ':') {
@@ -406,6 +421,11 @@ hwloc_calc_parse_range(const char *_string,
     } else if (end2 == end+1) {
       if (verbose >= 0)
 	fprintf(stderr, "missing width at `%s' in range at `%s'\n", end2, string);
+      return -1;
+    } else if (errno == ERANGE || amount < 0 || amount > INT_MAX) {
+      /* a negative width would be mistaken for the "until the end" -1, and a huge one would be truncated */
+      if (verbose >= 0)
+	fprintf(stderr, "invalid width at `%s' in range at `%s'\n", end+1, string);
       return -1;
     }
 
@@ -486,7 +506,8 @@ hwloc_calc_append_object_range(struct hwloc_calc_location_context_s *lcontext,
 
   width = hwloc_calc_get_nbobjs_inside_sets_by_depth(lcontext, rootcpuset, rootnodeset, level);
   if (amount == -1)
-    amount = (width-first+step-1)/step;
+    /* empty if starting after the last object, don't let the difference wrap around */
+    amount = (unsigned)first >= width ? 0 : (width-first+step-1)/step;
 
   for(i=first, j=0; j<(unsigned)amount; i+=step, j++) {
     if (wrap && i>=width)
@@ -562,6 +583,9 @@ hwloc_calc_append_iodev_by_index(struct hwloc_calc_location_context_s *lcontext,
 	fprintf(stderr, "Failed to parse object index range %s\n", current);
       return -1;
     }
+    if (!amount)
+      /* empty range, don't let the loop below decrement amount to -1 ("until the end") */
+      return 0;
   }
 
   max = hwloc_get_nbobjs_by_depth(topology, level->depth);

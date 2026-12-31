@@ -58,6 +58,15 @@
 # combination of different ranges, hierarchical or not
 0x8000c000,0x000ee0c0
 
+# descending and out-of-range locations select nothing, they must not be taken as open-ended ranges, assert, or wrap around
+0x0000000f
+0x0000000f
+0x0000000f
+0x0000000f
+0x0000000f
+0x0000000f
+0x0000000f
+
 # number of Group0 when there are 3 group levels
 2
 
@@ -239,6 +248,11 @@ NUMANode:0,NUMANode:1
 
 # PCI devices by range
 0xffffffff,0xffff0000,0x0
+
+# descending and empty PCI device ranges select nothing either
+0x00000001
+0x00000001
+0x00000001
 
 # PCI devices by vendors/device IDs and range wrapping around
 0xffffff00,,0x00ffffff
