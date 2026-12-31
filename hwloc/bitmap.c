@@ -20,6 +20,7 @@
 #include <assert.h>
 #include <errno.h>
 #include <ctype.h>
+#include <limits.h>
 
 /*
  * possible improvements:
@@ -419,7 +420,15 @@ int hwloc_bitmap_sscanf(struct hwloc_bitmap_s *set, const char * __hwloc_restric
   while (count > 0) {
     unsigned long val;
     char *next;
+    /* strtoul() would silently wrap a leading '-' into a huge value,
+     * and a block wider than 32 bits would bleed into the next block.
+     * Empty substrings remain allowed and parse as zero. */
+    if (*current == '-' || *current == '+' || isspace((unsigned char) *current))
+      goto failed;
+    errno = 0;
     val = strtoul(current, &next, 16);
+    if (errno == ERANGE || val > HWLOC_BITMAP_SUBSTRING_FULL_VALUE)
+      goto failed;
 
     count--;
 
@@ -526,9 +535,15 @@ int hwloc_bitmap_list_sscanf(struct hwloc_bitmap_s *set, const char * __hwloc_re
     while (*current == ',' || *current == ' ')
       current++;
 
+    /* Indexes are unsigned: reject a sign instead of letting strtoul()
+     * wrap it (a range end of -1 would become the infinite-range
+     * sentinel), and reject values that do not fit in an int index. */
+    if (!isdigit((unsigned char) *current))
+      goto failed;
+    errno = 0;
     val = strtoul(current, &next, 0);
     /* make sure we got at least one digit */
-    if (next == current)
+    if (next == current || errno == ERANGE || val < 0 || val > INT_MAX)
       goto failed;
 
     if (begin != -1) {
@@ -551,7 +566,8 @@ int hwloc_bitmap_list_sscanf(struct hwloc_bitmap_s *set, const char * __hwloc_re
 
     } else if (*next == ',' || *next == ' ' || *next == '\0') {
       /* single digit */
-      hwloc_bitmap_set(set, val);
+      if (hwloc_bitmap_set(set, val) < 0)
+        goto failed;
     }
 
     if (*next == '\0')
@@ -715,6 +731,9 @@ int hwloc_bitmap_taskset_sscanf(struct hwloc_bitmap_s *set, const char * __hwloc
 
     memcpy(ustr, current, tmpchars);
     ustr[tmpchars] = '\0';
+    /* strtoul() would silently wrap a leading '-' into a huge value */
+    if (!isxdigit((unsigned char) ustr[0]))
+      goto failed;
     val = strtoul(ustr, &next, 16);
     if (*next != '\0')
       goto failed;
