@@ -89,6 +89,30 @@ int main(void)
   check_sscanf("0xf...f,,0x1", 0, -1);
   printf("empty first and last substrings parsed as zero, ok\n");
 
+  /* signed or overflowing values must be rejected, not wrapped:
+   * "-1" used to parse as 64 set bits, a block wider than 32 bits
+   * used to bleed into the next block, and a list range ending in
+   * "-1" used to become an infinite range */
+  set = hwloc_bitmap_alloc();
+  assert(hwloc_bitmap_sscanf(set, "-1") < 0);
+  assert(hwloc_bitmap_sscanf(set, "0x2,-1") < 0);
+  assert(hwloc_bitmap_sscanf(set, "0x100000000") < 0);
+  assert(hwloc_bitmap_sscanf(set, "0xfffffffffffffffff") < 0);
+  assert(hwloc_bitmap_taskset_sscanf(set, "-1") < 0);
+  assert(hwloc_bitmap_taskset_sscanf(set, "0x-1") < 0);
+  assert(hwloc_bitmap_list_sscanf(set, "0--1") < 0);
+  assert(hwloc_bitmap_list_sscanf(set, "-1") < 0);
+  assert(hwloc_bitmap_list_sscanf(set, "0-4294967295") < 0);
+  assert(hwloc_bitmap_iszero(set));
+  /* valid inputs keep parsing as before */
+  assert(!hwloc_bitmap_sscanf(set, "0xffffffff,0x2"));
+  assert(hwloc_bitmap_weight(set) == 33);
+  assert(!hwloc_bitmap_list_sscanf(set, "1,33-34,64-"));
+  assert(hwloc_bitmap_first(set) == 1);
+  assert(hwloc_bitmap_weight(set) == -1);
+  hwloc_bitmap_free(set);
+  printf("signed and overflowing bitmap strings rejected, ok\n");
+
   /* check an empty cpuset */
   set = hwloc_bitmap_alloc();
   check_cpuset(set, "0x0", "", "0x0");
