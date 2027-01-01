@@ -195,6 +195,72 @@ static void duplicate_memtiers_nr_test(void)
   hwloc_topology_destroy(topology);
 }
 
+/* MemoryTiersNr is only an upper bound for MemoryTier values in v2 XML, it
+ * used to be the size of an array allocated before looking at NUMA nodes.
+ * a huge value must neither allocate lots of memory nor lose the tiers when
+ * that allocation fails. it may also be larger than the number of NUMA nodes,
+ * v2 doesn't update tier infos when restricting a topology.
+ */
+static void check_memtiers_nr(const char *nr, const char *tier0, const char *tier1,
+                              int expected_nr, unsigned expected_first)
+{
+  static const char format[] =
+    "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+    "<!DOCTYPE topology SYSTEM \"hwloc2.dtd\">\n"
+    "<topology version=\"2.0\">\n"
+    "  <object type=\"Machine\" os_index=\"0\" cpuset=\"0x1\" complete_cpuset=\"0x1\" nodeset=\"0x3\" complete_nodeset=\"0x3\" gp_index=\"1\">\n"
+    "    <info name=\"MemoryTiersNr\" value=\"%s\"/>\n"
+    "    <object type=\"NUMANode\" os_index=\"0\" cpuset=\"0x1\" complete_cpuset=\"0x1\" nodeset=\"0x1\" complete_nodeset=\"0x1\" gp_index=\"2\">\n"
+    "      <info name=\"MemoryTier\" value=\"%s\"/>\n"
+    "    </object>\n"
+    "    <object type=\"NUMANode\" os_index=\"1\" cpuset=\"0x1\" complete_cpuset=\"0x1\" nodeset=\"0x2\" complete_nodeset=\"0x2\" gp_index=\"3\">\n"
+    "      <info name=\"MemoryTier\" value=\"%s\"/>\n"
+    "    </object>\n"
+    "    <object type=\"PU\" os_index=\"0\" cpuset=\"0x1\" complete_cpuset=\"0x1\" nodeset=\"0x3\" complete_nodeset=\"0x3\" gp_index=\"4\"/>\n"
+    "  </object>\n"
+    "</topology>\n";
+  hwloc_topology_t topology;
+  hwloc_bitmap_t nodeset;
+  char xml[sizeof(format) + 64];
+  int err;
+
+  snprintf(xml, sizeof(xml), format, nr, tier0, tier1);
+
+  hwloc_topology_init(&topology);
+  err = hwloc_topology_set_xmlbuffer(topology, xml, (int) strlen(xml)+1);
+  assert(!err);
+  err = hwloc_topology_load(topology);
+  assert(!err);
+
+  assert(hwloc_memtiers_get_nr(topology, 0) == expected_nr);
+  if (expected_nr) {
+    nodeset = hwloc_bitmap_alloc();
+    assert(nodeset);
+    err = hwloc_memtiers_get_info(topology, 0, nodeset, NULL, NULL, 0);
+    assert(!err);
+    assert(hwloc_bitmap_first(nodeset) == (int) expected_first);
+    hwloc_bitmap_free(nodeset);
+  }
+
+  hwloc_topology_destroy(topology);
+}
+
+static void memtiers_nr_test(void)
+{
+  check_memtiers_nr("2", "0", "1", 2, 0);
+  /* tiers are ordered by MemoryTier, not by NUMA node */
+  check_memtiers_nr("2", "1", "0", 2, 1);
+  /* both nodes in the same tier */
+  check_memtiers_nr("2", "1", "1", 1, 0);
+  /* more tiers than remaining nodes */
+  check_memtiers_nr("6", "5", "3", 2, 1);
+  /* out-of-range tiers are ignored */
+  check_memtiers_nr("1", "1", "0", 1, 1);
+  check_memtiers_nr("0", "0", "1", 0, 0);
+  /* huge number of tiers */
+  check_memtiers_nr("-1", "1", "0", 2, 1);
+}
+
 /* a diff buffer starting with a closing tag has no root element.
  * the minimalistic importer used to compare the uninitialized root tag
  * name in this case, and to parse the root attributes from an
@@ -453,6 +519,8 @@ int main(int argc, char *argv[])
   invalid_bridge_test();
 
   duplicate_memtiers_nr_test();
+
+  memtiers_nr_test();
 
   diff_without_root_test();
 
