@@ -52,8 +52,10 @@ struct hwloc_xml_backend_data_s {
   unsigned v2_pagesize_nr;
   unsigned v2_pagesize_nr_alloc;
   /* v2 memtiers */
-  unsigned v2_memtiers_nr;
+  unsigned v2_memtiers_max; /* value of MemoryTiersNr, only used for checking MemoryTier values */
+  unsigned v2_memtiers_nr; /* number of tiers actually referenced by NUMA nodes */
   struct hwloc_v2xml_import_memtier_s {
+    unsigned rank; /* value of MemoryTier, the array is sorted by rank */
     hwloc_bitmap_t nodeset;
     char *subtype;
   } * v2_memtiers;

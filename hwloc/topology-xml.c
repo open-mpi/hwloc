@@ -450,6 +450,43 @@ hwloc___xml_import_info(char **infonamep, char **infovaluep,
   return state->global->close_tag(state);
 }
 
+/* Find the v2 memory tier of the given rank, or insert it if it doesn't exist yet.
+ * The array only contains tiers that are referenced by some NUMA nodes,
+ * its size doesn't depend on the MemoryTiersNr or MemoryTier values.
+ */
+static struct hwloc_v2xml_import_memtier_s *
+hwloc__xml_v2import_get_memtier(struct hwloc_xml_backend_data_s *data,
+                                unsigned rank)
+{
+  struct hwloc_v2xml_import_memtier_s *tmp;
+  hwloc_bitmap_t nodeset;
+  unsigned i;
+
+  for(i=0; i<data->v2_memtiers_nr; i++) {
+    if (data->v2_memtiers[i].rank == rank)
+      return &data->v2_memtiers[i];
+    if (data->v2_memtiers[i].rank > rank)
+      break;
+  }
+
+  nodeset = hwloc_bitmap_alloc();
+  if (!nodeset)
+    return NULL;
+  tmp = realloc(data->v2_memtiers, (data->v2_memtiers_nr+1)*sizeof(*tmp));
+  if (!tmp) {
+    hwloc_bitmap_free(nodeset);
+    return NULL;
+  }
+  data->v2_memtiers = tmp;
+
+  memmove(&tmp[i+1], &tmp[i], (data->v2_memtiers_nr-i)*sizeof(*tmp));
+  tmp[i].rank = rank;
+  tmp[i].nodeset = nodeset;
+  tmp[i].subtype = NULL;
+  data->v2_memtiers_nr++;
+  return &tmp[i];
+}
+
 static int
 hwloc__xml_import_obj_info(hwloc_topology_t topology,
                            struct hwloc_xml_backend_data_s *data,
@@ -485,29 +522,23 @@ hwloc__xml_import_obj_info(hwloc_topology_t topology,
             hwloc__add_info(&topology->infos, infoname, infovalue);
             return 0;
           } else if (!strcmp(infoname, "MemoryTiersNr")) {
-            /* preallocate tier structures, only once */
-            unsigned nr = atoi(infovalue);
-            if (!data->v2_memtiers) {
-              data->v2_memtiers = calloc(nr, sizeof(*data->v2_memtiers));
-              if (data->v2_memtiers)
-                data->v2_memtiers_nr = nr;
-            }
+            /* only the first one matters. tiers are allocated when NUMA nodes reference them */
+            if (!data->v2_memtiers_max)
+              data->v2_memtiers_max = atoi(infovalue);
             return 0;
           }
         } else if (obj->type == HWLOC_OBJ_NUMANODE) {
           if (!strcmp(infoname, "MemoryTier")) {
-            /* mark the node in preallocated tier structures */
+            /* mark the node in the tier structure */
             unsigned i = atoi(infovalue);
-            if (i < data->v2_memtiers_nr) {
-              if (obj->subtype) {
-                if (!data->v2_memtiers[i].subtype)
-                  data->v2_memtiers[i].subtype = strdup(obj->subtype);
+            if (i < data->v2_memtiers_max) {
+              struct hwloc_v2xml_import_memtier_s *tier = hwloc__xml_v2import_get_memtier(data, i);
+              if (tier) {
                 /* only keep the subtype of the first NUMANode, they should all be the same in a tier */
+                if (obj->subtype && !tier->subtype)
+                  tier->subtype = strdup(obj->subtype);
+                hwloc_bitmap_set(tier->nodeset, obj->os_index);
               }
-              if (!data->v2_memtiers[i].nodeset)
-                data->v2_memtiers[i].nodeset = hwloc_bitmap_alloc();
-              if (data->v2_memtiers[i].nodeset)
-                hwloc_bitmap_set(data->v2_memtiers[i].nodeset, obj->os_index);
             }
             obj->attr->numanode.memory_tier = i;
             return 0;
@@ -2125,6 +2156,7 @@ hwloc_look_xml(struct hwloc_backend *backend, struct hwloc_disc_status *dstatus)
   data->v2_pagesizes = NULL;
   data->v2_pagesize_nr = 0;
   data->v2_pagesize_nr_alloc = 0;
+  data->v2_memtiers_max = 0;
   data->v2_memtiers_nr = 0;
   data->v2_memtiers = NULL;
 
@@ -2293,12 +2325,6 @@ done:
   }
 
   for(i=0; i<data->v2_memtiers_nr; i++) {
-    if (!data->v2_memtiers[i].nodeset) {
-      /* tier slot was preallocated by MemoryTiersNr but no NUMANode referenced it,
-       * importing it would push a tier with a NULL nodeset and crash later */
-      free(data->v2_memtiers[i].subtype);
-      continue;
-    }
     hwloc_internal_memtier_v2xml_import(topology, data->v2_memtiers[i].subtype, data->v2_memtiers[i].nodeset);
     /* nodeset is given to the callee */
     data->v2_memtiers[i].nodeset = NULL;
