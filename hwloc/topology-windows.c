@@ -1139,7 +1139,7 @@ hwloc_look_windows(struct hwloc_backend *backend, struct hwloc_disc_status *dsta
               GroupMask = &procInfo->NumaNode.GroupMask;
             }
 	    id = procInfo->NumaNode.NodeNumber;
-	    gotnuma++;
+	    gotnuma = 1;
 	    if (id > max_numanode_index)
 	      max_numanode_index = id;
 	    break;
@@ -1251,7 +1251,7 @@ hwloc_look_windows(struct hwloc_backend *backend, struct hwloc_disc_status *dsta
 	      if ((GetNumaAvailableMemoryNodeExProc && GetNumaAvailableMemoryNodeExProc(id, &avail))
 		  || GetNumaAvailableMemoryNode(id, &avail)) {
 	        obj->attr->numanode.local_memory = avail;
-		gotnumamemory++;
+		gotnumamemory = 1;
 	      }
 	      break;
 	    }
